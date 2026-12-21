@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {#- GitHub Pages sets no response headers, so the policy is a meta tag. It
+        allows files from this site only: no inline script or style, nothing
+        from another host. 'wasm-unsafe-eval' lets the console's WebAssembly
+        module compile; it does not allow eval() of JavaScript. #}
+    {#- `zola serve` adds an inline live-reload script and a WebSocket. They
+        are allowed in that preview only; a built site never carries them. #}
+    {%- if config.mode == "serve" %}{% set preview_script = " 'unsafe-inline'" %}{% set preview_connect = " ws:" %}{% else %}{% set preview_script = "" %}{% set preview_connect = "" %}{% endif %}
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'{{ preview_script | safe }}; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'{{ preview_connect | safe }}; base-uri 'self'; form-action 'none'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0A0C10">
+
+    {#- What the page is called and how it is described, by kind of page:
+        a post, the home page, or (neither) the not-found page. #}
+    {%- set site_name = config.title %}
+    {%- if page %}
+        {%- set meta_title = page.title ~ " | " ~ site_name %}
+        {%- set meta_description = page.description or config.description %}
+        {%- set canonical = page.permalink %}
+        {%- set og_type = "article" %}
+        {%- set hero_path = page.extra?.hero or config.extra.default_hero %}
+    {%- elif section %}
+        {%- set meta_title = site_name ~ " | " ~ config.extra.tagline %}
+        {%- set meta_description = config.description %}
+        {%- set canonical = section.permalink %}
+        {%- set og_type = "website" %}
+        {%- set hero_path = config.extra.default_hero %}
+    {%- else %}
+        {%- set meta_title = "404: ACCESS DENIED | " ~ site_name %}
+        {%- set meta_description = "The requested resource could not be found." %}
+        {%- set canonical = "" %}
+        {%- set og_type = "website" %}
+        {%- set hero_path = config.extra.default_hero %}
+    {%- endif %}
+    {%- set og = resize_image(path=hero_path, width=1200, height=630, op="fill", format="jpg", quality=75) %}
+    <title>{{ meta_title }}</title>
+    <meta name="description" content="{{ meta_description }}">
+    <meta name="author" content="{{ config.extra.author }}">
+    {%- if canonical %}
+    <link rel="canonical" href="{{ canonical | safe }}">
+    <meta property="og:url" content="{{ canonical | safe }}">
+    {%- else %}
+    <meta name="robots" content="noindex, follow">
+    {%- endif %}
+
+    <meta property="og:site_name" content="{{ site_name }}">
+    <meta property="og:type" content="{{ og_type }}">
+    <meta property="og:title" content="{{ meta_title }}">
+    <meta property="og:description" content="{{ meta_description }}">
+    <meta property="og:image" content="{{ og.url | safe }}">
+    <meta property="og:image:width" content="{{ og.width }}">
+    <meta property="og:image:height" content="{{ og.height }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ meta_title }}">
+    <meta name="twitter:description" content="{{ meta_description }}">
+    <meta name="twitter:image" content="{{ og.url | safe }}">
+
+    <link rel="icon" type="image/svg+xml" href="{{ get_url(path='favicon.svg') | safe }}">
+    <link rel="alternate" type="application/rss+xml" title="{{ site_name }}" href="{{ get_url(path='rss.xml', trailing_slash=false) }}">
+    <link rel="preload" href="{{ get_url(path='fonts/outfit-latin-var.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ get_url(path='styles.css', cachebust=true) }}">
+    {% block head_extra %}{% endblock head_extra %}
+    <script src="{{ get_url(path='scripts.js', cachebust=true) }}" defer></script>
+
+    {% block structured_data %}{% endblock structured_data %}
+</head>
+
+<body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    {% block progress %}{% endblock progress %}
+    <div class="bg-grid" aria-hidden="true"></div>
+
+    <header>
+        <a href="{{ get_url(path='/') }}" class="logo">EVAN HELBIG</a>
+        <nav aria-label="Site">
+            {% block search %}{% endblock search %}
+            <ul>
+                <li><a href="{{ get_url(path='/') }}#latest">Insights</a></li>
+                <li><a href="#about">About</a></li>
+                <li><a href="{{ get_url(path='rss.xml', trailing_slash=false) }}" class="cta-button cta-small">RSS Feed</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    {% block content %}{% endblock content %}
+
+    {% block console %}{% endblock console %}
+
+    <footer id="about">
+        <div class="footer-content">
+            <div class="logo footer-logo">EVAN HELBIG</div>
+            <p class="footer-note">&copy; {{ now() | date(format="%Y") }} {{ config.extra.author }}. Notes from the build.</p>
+            <div class="social-links">
+                <a href="{{ config.extra.github }}" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <a href="{{ config.extra.linkedin }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                <a href="{{ get_url(path='rss.xml', trailing_slash=false) }}">RSS</a>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+<main id="content" class="error-page">
+    <div class="error-container">
+        <div class="terminal-header">EH // SYSTEM PROTOCOL</div>
+        <h1 class="error-code">404</h1>
+        <p class="error-message">[CRITICAL] The requested resource was not found on this server.</p>
+        <p class="error-trace">
+            &gt; Initiating system recovery...<br>
+            &gt; Trace ID: <span id="trace-id">UNAVAILABLE</span><br>
+            &gt; Status: DISCONNECTED<span class="cursor" aria-hidden="true"></span>
+        </p>
+        <a href="{{ get_url(path='/') | safe }}" class="back-home">Return to Home</a>
+    </div>
+</main>
+{% endblock content %}

@@ -7,10 +7,14 @@ edition = "2021"
 [lib]
 crate-type = ["cdylib"]
 
+[profile.release]
+opt-level = "s"
+lto = true
+
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = false
 
 [dependencies]
 wasm-bindgen = "0.2"
-rand = "0.8"
+# The "js" feature reads the browser's crypto.getRandomValues.
 getrandom = { version = "0.2", features = ["js"] }
