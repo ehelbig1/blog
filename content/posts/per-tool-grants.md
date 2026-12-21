@@ -2,7 +2,6 @@
 title = "What a Per-Tool Grant Stops, and What It Doesn't"
 description = "A grant of hosts, verbs and secrets on each tool an AI agent can call stops a stolen credential and a wandering request. It does not stop a tool, or an agent, that misuses the one host it was allowed."
 date = 2026-12-21
-draft = true
 
 [extra]
 tag = "Architecture"
