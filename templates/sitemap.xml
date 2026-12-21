@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{#- /posts/ only redirects to the home page, so it is left out. #}
+{%- set posts_index = get_url(path="posts") ~ "/" %}
+{%- for entry in entries %}
+{%- if entry.permalink != posts_index %}
+    <url>
+        <loc>{{ entry.permalink | escape_xml | safe }}</loc>
+        {%- if entry.updated %}
+        <lastmod>{{ entry.updated }}</lastmod>
+        {%- endif %}
+    </url>
+{%- endif %}
+{%- endfor %}
+</urlset>

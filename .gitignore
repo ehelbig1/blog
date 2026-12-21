@@ -1,5 +1,11 @@
-# Rust / wasm build artifacts (the loadable output lives in wasm-engine/pkg/, which IS committed)
+# Rust / wasm build output. wasm-engine/build.sh copies the two files the
+# site serves into static/wasm/, which IS committed.
 /wasm-engine/target/
+/wasm-engine/pkg/
 
 # Node
 node_modules/
+
+# Zola build output and its resized-image cache
+/public/
+/static/processed_images/

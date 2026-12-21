@@ -1,53 +1,48 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code when working in this repository.
 
 ## What this is
 
-Evan Helbig's personal blog at [blog.evanhelbig.com](https://blog.evanhelbig.com) — a hand-rolled static site with a "Cyber-Security Noir" aesthetic. Vanilla HTML/CSS/JS, no build step, no framework. Deployed via GitHub Actions to GitHub Pages on every push to `main`.
+Evan Helbig's personal blog at [blog.evanhelbig.com](https://blog.evanhelbig.com): Markdown posts built into a static site by [Zola](https://www.getzola.org) (0.23 or newer) and published to GitHub Pages by GitHub Actions on every push to `main`. `GUIDE.md` is the reference for writing a post; do not duplicate it here.
 
-## Local development
-
-There is no build, lint, or test command. To preview locally you need a static server (NOT `file://`) because `scripts.js` does `fetch('/data/posts.json')`, which browsers block under the `file://` protocol:
+## Commands
 
 ```bash
-python3 -m http.server 8000
-# then open http://localhost:8000
+zola serve                                  # live preview, http://127.0.0.1:1111
+zola check --skip-external-links            # internal links
+zola build && python3 scripts/check-built-site.py   # what the deploy runs
+./wasm-engine/build.sh                      # after changing wasm-engine/src/lib.rs
 ```
 
-`package.json` exists but is essentially empty — there are no npm scripts.
+A push to `main` publishes the site. Do not push or merge without being asked.
 
-## Deploy
+## Things that are not obvious from one file
 
-`git push origin main` triggers `.github/workflows/deploy.yml`, which uploads the entire repo as a Pages artifact via `actions/deploy-pages@v4`. The `CNAME` file pins the custom domain to `blog.evanhelbig.com`.
+### Zola 0.23 is not the Zola most examples describe
+- The config is `zola.toml`, the template engine is **Tera 2**, and **shortcodes do not exist**: the reusable blocks are Tera components in `templates/components.html`, used in Markdown as `{% <callout title="…"> %}…{% </callout> %}`.
+- Every Markdown file is rendered as a template first. `{{`, `{%` and `{#` in a post must sit inside `{% raw %}…{% endraw %}`.
+- Tera 2 has no macros and no method call on a function result (`get_section(…).pages` is a syntax error: use two `set`s). Reading a field of an undefined value is an error: use `page.extra?.field`.
+- Text a component receives is not escaped by Zola. Each component escapes its own arguments (`escape_html`); keep that when adding one.
 
-## Architecture: things that aren't obvious from reading one file
+### The Content-Security-Policy is real
+`templates/base.html` sets `default-src 'none'` with `'self'` for scripts, styles, images, fonts and fetches. So: no inline `style=""`, `<style>`, `<script>` (the JSON-LD data block is the one exception) or `on*=""` handler, and nothing from another origin. `scripts/check-built-site.py` enforces this on the built site and the deploy fails on it. Under `zola serve` only, the template also allows the inline live-reload script and its WebSocket (`config.mode`). Add a class to `static/styles.css`; write output in `static/scripts.js` with `textContent`, never `innerHTML`.
 
-### Posts are self-contained HTML with duplicated chrome
-There is no templating engine. Each `posts/*.html` is a complete HTML document with its own copy of the header (logo, nav), footer (copyright, social links, RSS), and `<head>` metadata. **Site-wide changes to the wordmark, nav, footer, social URLs, or RSS feed link must be applied to `index.html`, `404.html`, AND every file in `posts/`** — the easiest way is `sed -i ''` across `posts/*.html` plus targeted edits to the two top-level pages.
+### Old addresses and feed ids are kept on purpose
+The thirteen posts that predate the move each carry `aliases = ["posts/<name>.html"]` (Zola writes a redirect page there, from `templates/internal/alias.html`) and `extra.guid` (the id feed readers already hold, used by `templates/rss.xml`). Do not remove either, and do not add them to new posts.
 
-### `data/posts.json` is the only registry the homepage reads
-`scripts.js` fetches `/data/posts.json` on load and renders the grid from it. The variable `allPosts` inside `scripts.js` is just an in-memory cache — you do NOT need to edit `scripts.js` when adding a post. The `sitemap.xml` and `rss.xml` are independent manual updates (the homepage doesn't read them, but they affect SEO and subscribers). See `GUIDE.md` for the full new-post checklist.
+### Images are resized at build time
+A post's one full-size image lives in `images/` (outside `static/`, so the original is not published). Templates call `resize_image` for the card, the post and the share preview. The cache, `static/processed_images/`, and the output, `public/`, are generated and git-ignored.
 
-### The homepage tag-filter buttons are hardcoded
-`index.html`'s `#tag-filters` exposes a fixed set of buttons (`Architecture`, `Research`, `Languages`, `Cryptography`, `DevSecOps`). The filter logic in `scripts.js` is an exact match of `post.tag` against the button's `data-tag`. A post tagged with anything not in that list is still rendered under "All" and is searchable, but won't have a dedicated filter button unless you add one to the HTML.
+### The demo engine has two implementations
+`wasm-engine/src/lib.rs` (Rust, built to `static/wasm/`, committed) and the `fallback` object in `static/scripts.js` return the same strings. Change both together and rebuild with `wasm-engine/build.sh`. The engine is loaded only when the console is opened or a playground is run. It is a demonstration and its output must keep saying so: it must never claim to have verified a signature or encrypted anything.
 
-### `wasm-engine/` IS loaded by the live site (with a JS fallback)
-The Rust crate in `wasm-engine/src/lib.rs` compiles to `wasm-engine/pkg/` (committed) and powers the interactive console / policy simulators / encrypt button. `scripts.js` dynamically imports `/wasm-engine/pkg/blog_wasm_engine.js`, instantiates `BlogEngine`, and routes the `wasmProxy` methods (`genkey`/`verify`/`encrypt`/`evaluate`) through it. If the module fails to load, `wasmProxy` falls back to an equivalent pure-JS implementation in the same file — **keep the two paths in sync** when you change either.
+### The home page is static HTML
+Cards and tag buttons are generated by `templates/index.html` from the posts. `scripts.js` only hides and shows them for the filter and the search; the page reads correctly with JavaScript off.
 
-To rebuild after editing `lib.rs`:
-```bash
-cd wasm-engine && wasm-pack build --target web --release
-```
-This regenerates `wasm-engine/pkg/` — commit it, since the no-build deploy ships the repo as-is. `wasm-engine/target/` is a Cargo build dir and is gitignored (do not commit it). `wasm-opt` is disabled in `Cargo.toml` because the binaryen download isn't always reachable; re-enable it if you want smaller `.wasm` output.
-
-### Brand strings live in many places
-The wordmark `EVAN HELBIG`, the domain `blog.evanhelbig.com`, the copyright, and the GitHub/LinkedIn URLs are repeated across `index.html`, `404.html`, all `posts/*.html`, `rss.xml`, `sitemap.xml`, `robots.txt`, `CNAME`, `README.md`, `GUIDE.md`, `package.json`. A `grep -ri` audit after any branding change is wise.
+### Deploy
+`.github/workflows/deploy.yml` pins Zola by version and sha256 and every action by commit, and uploads only `public/`. The repository's Pages source must be "GitHub Actions".
 
 ## Visual identity
 
-The "Cyber-Security Noir" aesthetic (dark mode, neon cyan `#00F5FF` and violet `#BF00FF` accents, glassmorphism, JetBrains Mono + Outfit typography, decryption animations on titles) is load-bearing for the brand. Keep it when adding new posts or components. See `GUIDE.md` for the imagery specs, pro-tip callout pattern, and typography rules.
-
-## Content workflow
-
-For the per-post checklist (HTML head metadata, posts.json fields, sitemap entry, RSS item formatting), follow `GUIDE.md`. It's the canonical reference for adding content; don't duplicate that here.
+The "Cyber-Security Noir" look (dark mode, neon cyan `#00F5FF` and violet `#BF00FF`, glass panels, JetBrains Mono and Outfit, the scramble effect on headings) is load-bearing for the brand. Keep it when adding posts or components.

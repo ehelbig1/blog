@@ -1,0 +1,46 @@
+# Site configuration for Zola (https://www.getzola.org), version 0.23.x.
+# The version CI builds with is pinned in .github/workflows/deploy.yml.
+
+base_url = "https://blog.evanhelbig.com"
+title = "Evan Helbig"
+description = "Notes on software, systems, and security from Evan Helbig."
+default_language = "en"
+author = "Evan Helbig"
+
+compile_sass = false
+build_search_index = false
+
+# One feed, at the address readers already subscribe to.
+generate_feeds = true
+feed_filenames = ["rss.xml"]
+
+generate_sitemap = true
+generate_robots_txt = true
+
+[markdown]
+# A link to another site opens in a new tab and sends no referrer.
+external_links_target_blank = true
+external_links_no_referrer = true
+# Off on purpose: code and prose are published exactly as written.
+smart_punctuation = false
+lazy_async_image = true
+
+[markdown.highlighting]
+# Code is coloured at build time. "class" puts no inline styles in the page,
+# which the Content-Security-Policy in templates/base.html forbids.
+theme = "tokyo-night"
+style = "class"
+# A code block whose language Zola does not know stops the build.
+error_on_missing_language = true
+
+[link_checker]
+internal_level = "error"
+external_level = "warn"
+
+[extra]
+author = "Evan Helbig"
+tagline = "Notes from the Build"
+github = "https://github.com/ehelbig1"
+linkedin = "https://www.linkedin.com/in/evanhelbig"
+# The picture shared for the home page, and for a post that has none.
+default_hero = "images/zero-trust.png"

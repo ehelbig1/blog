@@ -1,176 +1,150 @@
-# Blog Maintenance & Content Guide
+# Writing and maintaining the blog
 
-This document outlines the workflow for creating high-fidelity technical articles for blog.evanhelbig.com and maintaining the "Cyber-Security Noir" aesthetic.
+## A new post
 
-## 🚀 Post-Creation Checklist (Mandatory)
+1. Create `content/posts/<name>.md`. The file name becomes the address: `my-post.md` is published at `/posts/my-post/`.
+2. Optionally add a hero image at `images/<name>.png` (see "Images").
+3. Preview with `zola serve`, then commit and push to `main`.
 
-To ensure a new post is visible and discoverable, do all of the following:
+That is all. The home page card, the tag button, the RSS item, the sitemap entry, the reading time and the share preview are generated.
 
-1.  **`assets/<slug>_hero.png`**: Drop in a hero image (see Visual Guidelines below for specs).
-2.  **`posts/<slug>.html`**: Create the post by duplicating an existing one and editing every spot listed in Step 2.
-3.  **`data/posts.json`**: Append an entry so the homepage grid renders the new card.
-4.  **`sitemap.xml`**: Append a `<url>` block for search-engine indexing.
-5.  **`rss.xml`**: Prepend an `<item>` block so subscribers pick it up.
-6.  **Preview locally** before pushing (see "Preview Locally" below).
+### Template
 
----
+````markdown
++++
+title = "The Title: As It Appears in Search Results"
+description = "One sentence. It is the card text, the search snippet and the share preview."
+date = 2027-01-15
 
-## ✍️ Creating a New Blog Post
+[extra]
+tag = "Architecture"
+title_lines = ["The Title:", "As It Appears on the Page"]
+hero = "images/my-post.png"
+hero_alt = "What the image shows, for someone who cannot see it"
++++
 
-Content is handled through a "Static Registry" pattern: `scripts.js` fetches `/data/posts.json` at load time and renders the homepage grid from it. No JS edit is needed when adding a post.
+The opening paragraph.
 
-### Step 1: Add the Hero Image
+## A section
 
-Place a hero image in `assets/` with a descriptive filename. Specs:
+Text with `inline code`, **bold**, and a [link](https://example.com).
 
-- **Dimensions**: 1024×1024 or 16:9.
-- **Style**: Dark-mode aesthetic with neon accents (Cyan `#00F5FF`, Violet `#BF00FF`).
-- **Format**: PNG, optimized (the homepage grid loads several at once).
-- **Reference path** later: `assets/<slug>_hero.png` (no leading slash from `posts.json`, `../assets/...` from inside a post HTML file).
+```rust
+fn main() {
+    println!("highlighted when the site is built");
+}
+```
+````
 
-### Step 2: Create the HTML File
+| Field | Required | Notes |
+|---|---|---|
+| `title` | yes | Page title, card title, feed title. |
+| `description` | yes | One sentence. |
+| `date` | yes | `YYYY-MM-DD`. A date in the future is still published. |
+| `extra.tag` | yes | One tag. A new tag gets its own filter button on the home page; the build fails with a message if it is missing. |
+| `extra.title_lines` | no | The heading split in two lines; the second is cyan. Without it the title is one line. |
+| `extra.hero`, `extra.hero_alt` | no | Without an image the post has no hero, and its card and share preview use the default image in `zola.toml`. |
+| `draft = true` | no | Keeps the post out of the published site. `zola serve --drafts` shows it. |
 
-1.  Duplicate an existing post (e.g., `posts/zero-trust.html`) → `posts/<slug>.html`.
-2.  Edit **every** one of these spots — most are easy to miss because the file is long:
+Do not set `aliases` or `extra.guid` on a new post. The thirteen posts that predate the move carry them so that their old `.html` addresses and their feed ids keep working; leave those lines alone.
 
-    **`<head>`** — easiest is to copy the whole metadata block from a recent post (e.g. `posts/quic-protocol.html`) and swap the per-post values. The full set, in order:
-    - `<title>`: `<Post Title> | Evan Helbig`
-    - `<meta name="description">`: 1-sentence summary (used by search engines).
-    - `<link rel="canonical">`: `https://blog.evanhelbig.com/posts/<slug>.html`.
-    - Open Graph: `og:type` = `article`, plus `og:url` (canonical), `og:title` (same as `<title>`), `og:description` (same as description), `og:image`, and `og:site_name` = `Evan Helbig`.
-    - Twitter: `twitter:card` = `summary_large_image`, plus `twitter:url`, `twitter:title`, `twitter:description`, `twitter:image`.
-    - **`og:image` / `twitter:image` MUST be absolute URLs** (`https://blog.evanhelbig.com/assets/<slug>_hero.png`) — crawlers don't resolve relative `../assets/...` paths.
-    - `<script type="application/ld+json">`: a `BlogPosting` object. Update `headline` (title without the ` | Evan Helbig` suffix), `description`, `image` (absolute), `datePublished`/`dateModified` (ISO `YYYY-MM-DD`), `mainEntityOfPage.@id` and `url` (canonical).
+### Code blocks
 
-    **`<body>`**
-    - `.post-meta` triple — three `<span>`s: date (`Apr 28, 2026` format), tag (must match the `tag` you'll put in `posts.json`), read time (e.g. `8 min read`).
-    - `.post-title` `<h1>` — contains **two** `<span class="decrypt" data-text="...">` halves. The `data-text` attribute MUST exactly match the visible text inside the span; the decryption animation reveals to whatever `data-text` says.
-    - `.post-hero` `<img>` — update both `src` (`../assets/<slug>_hero.png`) and `alt` (descriptive, not the filename).
-    - `.post-content` — your actual article body.
+Name the language after the opening fence (` ```rust `, ` ```bash `, ` ```yaml `, ` ```text ` for none). An unknown language fails the build rather than publishing an uncoloured block.
 
-    **`<script>` tags at the bottom**
-    - The template ships with `prism-javascript.min.js`. If your post uses other languages, add the matching Prism components, e.g.:
-      ```html
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-rust.min.js"></script>
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
-      ```
-      Without the right component, code blocks for that language render without syntax highlighting and you won't see an error.
+Write code as it is: `Vec<u8>` and `&str` need no escaping.
 
-3.  **Don't touch** the header, footer, social-link block, or `<div id="reading-progress">` / `<div class="bg-grid">` — that's site-wide chrome. If you change it in one post, you must change it in all of them and in `index.html` + `404.html`. See CLAUDE.md for the full list of files that carry brand strings.
+One rule: a Markdown file is also read as a template, so `{{`, `{%` and `{#` mean something to Zola. When a post has to show them (GitHub Actions expressions, Jinja, Helm), wrap the block:
 
-### Step 3: Register in `data/posts.json`
+````markdown
+{% raw %}
+```yaml
+run: echo "${{ github.sha }}"
+```
+{% endraw %}
+````
 
-Append one object to the array. **Required fields:**
+### Callout
 
-| Field | Format / notes |
-|---|---|
-| `id` | Unique kebab-case slug. Match the filename. |
-| `title` | Full title (no `| Evan Helbig` suffix here). |
-| `excerpt` | 1-2 sentence summary shown on the homepage card. |
-| `tag` | e.g. `Architecture`, `Research`, `Languages`, `Cryptography`, `DevSecOps`. The homepage filter buttons in `index.html` currently expose `Architecture`, `Research`, `Languages` — any other tag still works (searchable, shows under "All"), but won't get a dedicated filter unless you add a `<button>` to `#tag-filters` in `index.html`. |
-| `date` | `Mon DD, YYYY` (e.g. `Apr 28, 2026`). |
-| `readTime` | e.g. `12 min read`. |
-| `image` | Path starting with `assets/` (no leading slash). |
-| `url` | Path starting with `posts/`. |
-
-### Step 4: SEO — `sitemap.xml`
-
-Append a `<url>` block inside `<urlset>`. The `lastmod` is ISO-8601 (`YYYY-MM-DD`):
-
-```xml
-<url>
-    <loc>https://blog.evanhelbig.com/posts/<slug>.html</loc>
-    <lastmod>2026-05-28</lastmod>
-    <priority>0.8</priority>
-</url>
+```markdown
+{% <callout title="PRO-TIP: MTLS IS NOT ENOUGH"> %}
+The text of the callout. **Markdown** works here.
+{% </callout> %}
 ```
 
-### Step 5: Subscribers — `rss.xml`
+Add `variant="note"` for the violet version. Keep a blank line before and after the block.
 
-**Prepend** a new `<item>` to the top of the items list (most recent first). `pubDate` is RFC 822 (`Day, DD Mon YYYY HH:MM:SS +0000`):
+### Playground
 
-```xml
-<item>
-    <title>Your Post Title</title>
-    <link>https://blog.evanhelbig.com/posts/<slug>.html</link>
-    <guid isPermaLink="true">https://blog.evanhelbig.com/posts/<slug>.html</guid>
-    <pubDate>Thu, 28 May 2026 00:00:00 +0000</pubDate>
-    <category>Architecture</category>
-    <description><![CDATA[Same excerpt as data/posts.json.]]></description>
-    <media:content url="https://blog.evanhelbig.com/assets/<slug>_hero.png" medium="image" />
-</item>
+A box of text the reader can edit and run through the demo engine.
+
+```markdown
+{% <playground title="POLICY SIMULATOR v1.0 [WASM]" engine="evaluate" button="RUN SIMULATION" placeholder="Ready to evaluate..." description="Tweak the `trust_score` and run it."> %}
+{
+    "trust_score": 85
+}
+{% </playground> %}
 ```
 
-Also bump `<lastBuildDate>` near the top of `rss.xml` to the same RFC 822 timestamp.
+`engine` is `evaluate` (passes when `"trust_score":` is 80 or more), `encrypt` (an XOR demonstration, labelled as not being encryption) or `genkey`. The starting text must not contain a blank line.
 
-### Step 6: Preview Locally
+The engine is a demonstration. It encrypts nothing and verifies nothing, and its output says so. Do not present it in a post as doing either.
 
-`scripts.js` calls `fetch('/data/posts.json')`, which browsers block under `file://`. Run a static server from the repo root:
+### Tables
+
+Ordinary Markdown tables. For the green and red cells: `<span class="good">Low</span>`, `<span class="bad">High</span>`.
+
+## Images
+
+- One image per post, in `images/`, named after the post. PNG or JPEG, at least 1600 px wide, 16:9 or square.
+- Commit the full-size file. The build makes the smaller versions: the card thumbnail, two sizes for the post, and the 1200×630 share preview. Nothing needs compressing by hand.
+- Style: dark, with neon accents (cyan `#00F5FF`, violet `#BF00FF`).
+- Always write `hero_alt`.
+- An image inside the text goes in `static/` (for example `static/figures/x.png`, written as `![what it shows](/figures/x.png)`).
+
+## The look
+
+The "Cyber-Security Noir" identity is the brand: dark background, cyan and violet accents, glass panels, Outfit for text and JetBrains Mono for code and headings, the scramble effect on headings. Keep it.
+
+- The design lives in `static/styles.css`; the layouts are in `templates/`. The header, footer and `<head>` exist once, in `templates/base.html`.
+- No inline `style="…"`, `<style>` or `<script>` in a template or a post, and nothing loaded from another site. The page's security policy blocks them, and `scripts/check-built-site.py` fails the deploy if one appears. Add a class to `styles.css` instead.
+- Fonts are in `static/fonts/` (Latin subset, under the Open Font License, whose text is beside them).
+
+## Checks
 
 ```bash
-python3 -m http.server 8000
-# then open http://localhost:8000
+zola check --skip-external-links   # every internal link resolves
+zola build                         # writes public/
+python3 scripts/check-built-site.py
 ```
 
-Verify:
-- The new card appears on the homepage grid.
-- Clicking through opens the post and the decryption animation runs on the `<h1>`.
-- Code blocks have syntax colors (catches missing Prism language packs).
-- The hero image loads (catches typos in the `assets/` path).
-- The post search and tag filter both surface the new post.
+The deploy runs all three and publishes only if they pass. `zola check` without the flag also tries every external link, which is worth running before publishing a post with many links.
 
-### Step 7: Ship It
+`zola serve` loosens the security policy slightly so that its live reload works. To see the site exactly as it is published, with the full policy in force:
 
 ```bash
-git add posts/<slug>.html assets/<slug>_hero.png data/posts.json sitemap.xml rss.xml
-git commit -m "feat: add <slug> post"
-git push origin main
+zola build --base-url http://127.0.0.1:8000 --output-dir /tmp/site --force
+python3 -m http.server 8000 --bind 127.0.0.1 --directory /tmp/site
 ```
 
-Pushing to `main` triggers `.github/workflows/deploy.yml`, which redeploys the site to GitHub Pages within ~1 minute.
+## The demo engine
 
----
+`wasm-engine/src/lib.rs` is the Rust behind the console and the playgrounds. `static/scripts.js` holds the same four functions in JavaScript for a browser that cannot load WebAssembly. Change both together, so a reader gets the same answer either way.
 
-## 📡 Distribution Strategy
+```bash
+./wasm-engine/build.sh    # tests, builds, and copies the two files into static/wasm/
+```
 
-This blog follows a privacy-first distribution model. No third-party email trackers or centralized newsletter platforms.
+It needs Rust with the `wasm32-unknown-unknown` target and `wasm-pack`. Commit the two files in `static/wasm/`: the deploy does not build Rust.
 
-- **RSS Feed**: Primary "push" mechanism. Readers are encouraged to use professional aggregators (Feedly, Inoreader, or CLI-based tools).
-- **Social**: Manual updates are posted to GitHub and LinkedIn.
+## Deploying
 
----
+`git push origin main` runs `.github/workflows/deploy.yml`: it downloads a pinned, checksum-verified Zola, checks links, builds, runs the built-site check, and publishes `public/` to GitHub Pages. A pull request gets the same build and checks without publishing.
 
-## 🎨 Visual Guidelines
+- **Zola version**: `ZOLA_VERSION` and `ZOLA_SHA256` at the top of the workflow. Change both together.
+- **Actions** are pinned to commits; Dependabot proposes updates weekly.
+- **Repository setting**: Settings → Pages → Source must be "GitHub Actions". With "Deploy from a branch" GitHub would publish the repository's files instead of the built site.
 
-To maintain the premium feel of the brand, follow these visual guidelines:
+## Distribution
 
-### 1. Typography & Hierarchy
-- Use the `decrypt` class for main titles to enable the atomic scrambling animation. The `data-text` attribute must match the visible text exactly.
-- Always wrap technical terms in `<code>` blocks.
-- Use `<h2>` for section breaks and `<pre><code class="language-xyz">` for code snippets (and remember the matching Prism component in Step 2).
-
-### 2. Imagery
-- **Hero Images**: 1024×1024 or 16:9, dark-mode aesthetic with neon accents (Cyan `#00F5FF`, Violet `#BF00FF`).
-- **Storage**: Always place images in the `assets/` directory with descriptive names.
-- **Optimization**: Compress PNGs before pushing.
-
-### 3. Special Components
-- **Pro-Tips**: Use the standardized cyan-bordered callout for critical insights:
-  ```html
-  <div class="pro-tip" style="background: rgba(0, 245, 255, 0.05); border-left: 4px solid var(--primary); padding: 1.5rem; margin: 2rem 0; border-radius: 4px;">
-      <strong style="color: var(--primary); display: block; margin-bottom: 0.5rem;">HEADING</strong>
-      <p>Content...</p>
-  </div>
-  ```
-
----
-
-## 🚀 Best Practices
-
-- **Technical Depth**: This blog is for developers. Avoid surface-level content; include code examples, architecture diagrams (Mermaid-style or images), and real-world tradeoffs.
-- **Temporal Alignment**: Ensure dates are current. For the 2026 deployment, all content should reflect the state of the art as of the 2026 timeline.
-- **Performance**: Optimize PNG assets before pushing. Keep the overall page load under 2 seconds.
-- **Accessibility**: Every image MUST have a descriptive `alt` tag.
-
----
-*© 2026 Evan Helbig.*
+Privacy first: no trackers and no newsletter platform. The RSS feed (`/rss.xml`, full text) is how readers subscribe; new posts are also shared by hand on GitHub and LinkedIn.

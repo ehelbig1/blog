@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block head_extra -%}
+<link rel="stylesheet" href="{{ get_url(path='giallo.css') | safe }}">
+{%- endblock head_extra %}
+
+{% block structured_data -%}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": {{ page.title | json_encode | safe }},
+    "description": {{ meta_description | json_encode | safe }},
+    "image": {{ og.url | json_encode | safe }},
+    "datePublished": {{ page.date | json_encode | safe }},
+    "dateModified": {{ page.updated or page.date | json_encode | safe }},
+    "author": {
+        "@type": "Person",
+        "name": {{ config.extra.author | json_encode | safe }},
+        "url": {{ get_url(path="/") | json_encode | safe }}
+    },
+    "publisher": {
+        "@type": "Person",
+        "name": {{ config.extra.author | json_encode | safe }}
+    },
+    "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": {{ page.permalink | json_encode | safe }}
+    },
+    "url": {{ page.permalink | json_encode | safe }}
+}
+</script>
+{%- endblock structured_data %}
+
+{% block progress %}<div id="reading-progress" aria-hidden="true"></div>{% endblock progress %}
+
+{% block content %}
+<main id="content" class="post-container">
+    <a href="{{ get_url(path='/') | safe }}" class="back-link">← Back to Blog</a>
+
+    <article>
+        <div class="post-meta">
+            <time datetime="{{ page.date }}">{{ page.date | date(format="%b %-d, %Y") }}</time>
+            {%- if page.extra?.tag %}
+            <span>{{ page.extra.tag }}</span>
+            {%- endif %}
+            <span>{{ page.reading_time }} min read</span>
+        </div>
+
+        <h1 class="post-title reveal">
+            {%- if page.extra?.title_lines %}
+            {%- for line in page.extra.title_lines %}
+            <span class="decrypt{% if loop.last and not loop.first %} accent{% endif %}" data-text="{{ line }}">{{ line }}</span>{% if not loop.last %}<br>{% endif %}
+            {%- endfor %}
+            {%- else %}
+            <span class="decrypt" data-text="{{ page.title }}">{{ page.title }}</span>
+            {%- endif %}
+        </h1>
+
+        {%- if page.extra?.hero %}
+        {%- set small = resize_image(path=page.extra.hero, width=800, height=800, op="fit", format="webp", quality=72) %}
+        {%- set large = resize_image(path=page.extra.hero, width=1600, height=1600, op="fit", format="webp", quality=72) %}
+        <div class="post-hero reveal delay-1">
+            <img src="{{ large.url | safe }}" srcset="{{ small.url | safe }} {{ small.width }}w, {{ large.url | safe }} {{ large.width }}w" sizes="(max-width: 850px) 100vw, 786px" width="{{ large.width }}" height="{{ large.height }}" alt="{{ page.extra?.hero_alt or '' }}" fetchpriority="high" decoding="async">
+        </div>
+        {%- endif %}
+
+        <div class="post-content reveal delay-2">
+            {{ page.content | safe }}
+        </div>
+    </article>
+</main>
+{% endblock content %}

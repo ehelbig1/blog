@@ -1,0 +1,31 @@
+{#- Building blocks a post can use from its Markdown. GUIDE.md shows each one.
+    Text passed to a component is not escaped by Zola, so each value is
+    escaped here before it goes into the page. #}
+
+{#- A highlighted box. variant: "tip" (cyan, the default) or "note" (violet). #}
+{% component callout(title: string, variant: string = "tip") %}
+<aside class="callout callout-{{ variant | escape_html }}">
+<strong class="callout-title">{{ title | escape_html }}</strong>
+
+{{ body }}
+
+</aside>
+{% endcomponent callout %}
+
+{#- A box of text the reader can edit and run through the demo engine.
+    engine: "evaluate" (trust-score policy check), "encrypt" (XOR demo) or
+    "genkey". The text between the tags is what the box starts with; it must
+    not contain a blank line. #}
+{% component playground(title: string, engine: string = "evaluate", button: string = "RUN", placeholder: string = "", description: string = "") -%}
+<div class="code-playground" data-engine="{{ engine | escape_html }}">
+<p class="playground-title">{{ title | escape_html }}</p>
+{% if description %}<p class="playground-description">{{ description | markdown(inline=true) }}</p>
+{% endif -%}
+<textarea class="playground-editor" rows="{{ body | trim | split(pat="
+") | length }}" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="{{ title | escape_html }}: input">{{ body | trim | escape_html }}</textarea>
+<div class="playground-controls">
+<div class="playground-output" role="status" aria-live="polite">{{ placeholder | escape_html }}</div>
+<button class="run-btn" type="button">{{ button | escape_html }}</button>
+</div>
+</div>
+{%- endcomponent playground %}

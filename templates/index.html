@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block structured_data -%}
+{%- set home = get_url(path="/") -%}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "WebSite",
+            "@id": "{{ home | safe }}#website",
+            "url": "{{ home | safe }}",
+            "name": {{ config.title | json_encode | safe }},
+            "description": {{ config.description | json_encode | safe }},
+            "publisher": { "@id": "{{ home | safe }}#person" }
+        },
+        {
+            "@type": "Blog",
+            "@id": "{{ home | safe }}#blog",
+            "url": "{{ home | safe }}",
+            "name": {{ config.title ~ " | " ~ config.extra.tagline | json_encode | safe }},
+            "description": {{ config.description | json_encode | safe }},
+            "publisher": { "@id": "{{ home | safe }}#person" }
+        },
+        {
+            "@type": "Person",
+            "@id": "{{ home | safe }}#person",
+            "name": {{ config.extra.author | json_encode | safe }},
+            "url": "{{ home | safe }}",
+            "sameAs": [
+                {{ config.extra.github | json_encode | safe }},
+                {{ config.extra.linkedin | json_encode | safe }}
+            ]
+        }
+    ]
+}
+</script>
+{%- endblock structured_data %}
+
+{% block search %}
+<div class="search-container">
+    <input type="search" id="post-search" placeholder="SCANNING FOR POSTS..." aria-label="Search posts" autocomplete="off" spellcheck="false">
+    <div class="search-glow"></div>
+</div>
+{% endblock search %}
+
+{% block content %}
+{%- set posts_section = get_section(path="posts/_index.md") -%}
+{%- set posts = posts_section.pages -%}
+{#- Every post names one tag: the filter buttons and the cards are built from it. #}
+{%- for p in posts %}
+{%- if not p.extra?.tag %}{{ throw(message="content/posts: '" ~ p.title ~ "' has no tag. Add `tag = \"...\"` under [extra] in its front matter.") }}{% endif %}
+{%- endfor %}
+{%- set tags = [p.extra.tag for p in posts] | unique | sort %}
+<main id="content">
+    <section class="hero">
+        <h1 class="reveal">
+            <span class="decrypt" data-text="Build the System.">Build the System.</span><br>
+            <span class="decrypt accent" data-text="Trace the Signal.">Trace the Signal.</span>
+        </h1>
+        <p class="reveal delay-1">Notes on software, systems, and security — and the craft of shipping things that don't betray you.</p>
+        <a href="#latest" class="cta-button reveal delay-2">Read Latest Posts</a>
+    </section>
+
+    <section id="latest" class="section">
+        <div class="section-header">
+            <div>
+                <h2>Latest Insights</h2>
+                <p class="section-note">Notes from the engineering frontier.</p>
+            </div>
+            <div id="tag-filters" class="tag-filters" role="group" aria-label="Filter posts by topic">
+                <button type="button" class="tag-btn active" data-tag="all" aria-pressed="true">All</button>
+                {%- for tag in tags %}
+                <button type="button" class="tag-btn" data-tag="{{ tag }}" aria-pressed="false">{{ tag }}</button>
+                {%- endfor %}
+            </div>
+        </div>
+
+        <div id="blog-grid" class="grid">
+            {%- for post in posts %}
+            {%- set thumb = resize_image(path=post.extra?.hero or config.extra.default_hero, width=720, height=400, op="fill", format="webp", quality=70) %}
+            <article class="card reveal" data-tag="{{ post.extra.tag }}">
+                <a class="card-image" href="{{ post.permalink }}" tabindex="-1" aria-hidden="true">
+                    <img src="{{ thumb.url }}" width="{{ thumb.width }}" height="{{ thumb.height }}" alt="" loading="lazy" decoding="async">
+                    <span class="card-tag">{{ post.extra.tag }}</span>
+                </a>
+                <div class="card-content">
+                    <div class="card-footer">
+                        <time datetime="{{ post.date }}">{{ post.date | date(format="%b %-d, %Y") }}</time>
+                        <span>{{ post.reading_time }} min read</span>
+                    </div>
+                    <h3 class="post-card-title"><a href="{{ post.permalink }}">{{ post.title }}</a></h3>
+                    <p>{{ post.description }}</p>
+                    <a href="{{ post.permalink }}" class="read-more" aria-label="Read {{ post.title }}">Read Full Insight →</a>
+                </div>
+            </article>
+            {%- endfor %}
+        </div>
+
+        <div id="no-results" class="no-results" hidden>
+            <h3>ERROR 404: NO MATCHES FOUND</h3>
+            <p>Try adjusting your search parameters or clearing filters.</p>
+        </div>
+    </section>
+</main>
+{% endblock content %}
+
+{% block console %}
+<button type="button" id="terminal-trigger" title="Open Console" aria-label="Open Console" aria-controls="terminal-window" aria-expanded="false">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path fill="currentColor" d="M20,19H4c-1.1,0-2-0.9-2-2V7c0-1.1,0.9-2,2-2h16c1.1,0,2,0.9,2,2v10C22,18.1,21.1,19,20,19z M4,7v10h16V7H4z M14,15H6v-2h8V15z M18,11h-2v-2h2V11z" />
+    </svg>
+</button>
+
+<div id="terminal-window" role="dialog" aria-label="Console" hidden>
+    <div id="terminal-header">
+        <span>EVAN HELBIG // CONSOLE V3.0</span>
+        <button type="button" id="terminal-close" aria-label="Close Console">&times;</button>
+    </div>
+    <div id="terminal-output" role="log" aria-live="polite">
+        <div>[SYSTEM] INITIALIZING SECURE CONNECTION...</div>
+        <div>[SYSTEM] ENCRYPTION ACTIVE. TYPE 'HELP' FOR COMMANDS.</div>
+    </div>
+    <div id="terminal-input-line">
+        <span class="prompt" aria-hidden="true">&gt;</span>
+        <input type="text" id="terminal-input" aria-label="Console command" spellcheck="false" autocomplete="off" autocapitalize="off">
+    </div>
+</div>
+{% endblock console %}
